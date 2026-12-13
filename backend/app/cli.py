@@ -45,10 +45,11 @@ def sync(source: str = typer.Argument("all", help=f"all | {' | '.join(SOURCES)}"
 
 @app.command()
 def compile(limit: int = typer.Option(20, help="max documents to compile in this run"),
-            source: str = typer.Option(None, help="only this source")):
+            source: str = typer.Option(None, help="only this source"),
+            retry_failed: bool = typer.Option(False, help="also retry documents that failed before")):
     """Compile pending raw documents into wiki pages with Claude."""
     from .compiler import compile_pending
-    n = compile_pending(limit=limit, source=source, echo=typer.echo)
+    n = compile_pending(limit=limit, source=source, retry_failed=retry_failed, echo=typer.echo)
     typer.echo(f"compiled {n} document(s)")
 
 
@@ -85,7 +86,7 @@ def schedule(interval: int = typer.Option(3600, help="seconds between runs"),
         typer.echo(f"=== run started {datetime.now():%Y-%m-%d %H:%M:%S} ===")
         try:
             sync("all", full=False)
-            compile(limit=compile_limit, source=None)
+            compile(limit=compile_limit, source=None, retry_failed=False)
             export()
         except Exception as exc:  # never let one bad run kill the scheduler
             typer.secho(f"run failed: {exc}", fg="red")

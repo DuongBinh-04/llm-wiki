@@ -36,7 +36,9 @@ class JiraConnector:
             jql += f' AND updated >= "{start:%Y/%m/%d %H:%M}"'
         if cfg.get("extra_jql"):
             jql += f" AND ({cfg['extra_jql']})"
-        jql += " ORDER BY updated ASC"
+        # Creation order is stable: an issue edited mid-sync would otherwise move to the end and
+        # shift the offsets, silently skipping one issue per edit.
+        jql += " ORDER BY created ASC, key ASC"
 
         base = s.jira_url.rstrip("/")
         max_comments = int(cfg.get("max_comments", 20))

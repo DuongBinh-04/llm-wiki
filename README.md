@@ -131,9 +131,12 @@ For each pending document (new or changed since last compile):
    content of every page it creates or updates, plus notes about contradictions or skipped content.
 3. Apply in one transaction: keep the old version in `wiki_revisions`, re-embed, store `[[links]]` and
    page-to-source traceability, log to `wiki_log`.
-4. On failure the error is stored on the document (`wiki lint` lists it) and the next run retries it.
+4. On failure the error is stored on the document (`wiki lint` lists it). It is retried only when the
+   source changes or you run `wiki compile --retry-failed`.
 
 Cost control: `compile --limit` / `COMPILE_LIMIT`, and `WIKI_EFFORT` (low/medium/high).
+Documents that fail (see `make lint` / the Status page) are not retried automatically; after fixing
+the cause run `wiki compile --retry-failed`.
 
 ## Notes
 - Changing `EMBED_MODEL` requires a matching `EMBED_DIM` and a fresh database. For the image, also

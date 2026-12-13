@@ -36,7 +36,7 @@ class ServiceNowConnector:
             parts.append(
                 f"sys_updated_on>=javascript:gs.dateGenerate('{start:%Y-%m-%d}','{start:%H:%M:%S}')"
             )
-        query = "^".join(parts) + "^ORDERBYsys_updated_on"
+        query = "^".join(parts) + "^ORDERBYsys_created_on"  # stable under edits (offset paging)
 
         base = s.servicenow_url.rstrip("/")
         limit = 100

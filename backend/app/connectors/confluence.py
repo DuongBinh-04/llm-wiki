@@ -25,7 +25,7 @@ class ConfluenceConnector:
             cql += f' AND lastmodified >= "{start:%Y/%m/%d %H:%M}"'
         if cfg.get("extra_cql"):
             cql += f" AND ({cfg['extra_cql']})"
-        cql += " ORDER BY lastmodified ASC"
+        cql += " ORDER BY created ASC"  # stable under edits during the sync (offset paging)
 
         base = s.confluence_url.rstrip("/")
         limit = 25

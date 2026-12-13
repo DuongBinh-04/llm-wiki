@@ -140,15 +140,21 @@ def compile_document(conn, doc: dict) -> dict:
     return {"pages": slugs, "notes": result.notes}
 
 
-def compile_pending(limit: int = 20, source: str | None = None, echo=print) -> int:
-    """Compile documents one at a time, oldest first. Each document is its own transaction."""
+def compile_pending(limit: int = 20, source: str | None = None, retry_failed: bool = False,
+                    echo=print) -> int:
+    """Compile documents one at a time, oldest first. Each document is its own transaction.
+
+    Failed documents are skipped unless retry_failed: a document that always fails (refusal,
+    max_tokens) would otherwise cost a full model call on every scheduler run.
+    """
     done = 0
     with connect() as conn:
         docs = conn.execute(
             """SELECT id, source, external_id, title, url, content FROM raw_documents
                WHERE compiled_at IS NULL AND (%(src)s::text IS NULL OR source = %(src)s)
-               ORDER BY compile_error IS NOT NULL, source_updated_at NULLS LAST, id LIMIT %(n)s""",
-            {"src": source, "n": limit},
+                 AND (%(retry)s OR compile_error IS NULL)
+               ORDER BY source_updated_at NULLS LAST, id LIMIT %(n)s""",
+            {"src": source, "n": limit, "retry": retry_failed},
         ).fetchall()
         for doc in docs:
             echo(f"compiling {doc['source']} {doc['title'][:80]} ...")
