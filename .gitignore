@@ -1,0 +1,20 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+frontend/dist/
+.fastembed_cache/
+# Exported wiki and manual Teams notes may contain internal data
+wiki/*
+!wiki/.gitkeep
+data/teams/*
+!data/teams/_TEMPLATE.md
+backups/
+
+# Organisation-specific configuration (keep internal hostnames, keys and CAs out of git)
+config/sources.yaml
+config/*.local.*
+docker/certs/*
+!docker/certs/README.md
+*.local.env

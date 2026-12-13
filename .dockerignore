@@ -1,0 +1,15 @@
+# Secrets and local state must never enter the build context
+.env
+.env.*
+**/.venv
+**/__pycache__
+**/*.pyc
+**/node_modules
+frontend/dist
+wiki
+data
+backups
+.git
+.devcontainer
+**/.fastembed_cache
+*.log

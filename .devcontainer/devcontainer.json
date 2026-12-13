@@ -1,0 +1,60 @@
+{
+  "name": "local-llm-wiki",
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "runServices": ["dev", "db"],
+  "workspaceFolder": "/workspaces/local-llm-wiki",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "vscode",
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+
+  "remoteEnv": {
+    "PATH": "/home/vscode/.venv/bin:${containerEnv:PATH}"
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "forwardPorts": [8000, 5173, "db:5432"],
+  "portsAttributes": {
+    "8000": { "label": "API (FastAPI)" },
+    "5173": { "label": "UI (Vite)", "onAutoForward": "openBrowser" },
+    "db:5432": { "label": "PostgreSQL" }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-azuretools.vscode-docker",
+        "mtxr.sqltools",
+        "mtxr.sqltools-driver-pg",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python",
+        "python.analysis.extraPaths": ["backend"],
+        "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+        "sqltools.connections": [
+          {
+            "name": "llmwiki (dev)",
+            "driver": "PostgreSQL",
+            "server": "db",
+            "port": 5432,
+            "database": "llmwiki",
+            "username": "wiki",
+            "password": "wiki"
+          }
+        ]
+      }
+    }
+  }
+}

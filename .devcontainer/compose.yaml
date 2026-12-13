@@ -1,0 +1,41 @@
+# Dev Container stack: workspace container + its own PostgreSQL (separate from production data).
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/local-llm-wiki:cached
+      - venv:/home/vscode/.venv            # keep the Linux venv out of the bind mount
+      - cache:/home/vscode/.cache          # uv, npm and embedding model caches
+      - claude:/home/vscode/.claude        # Claude Code login, settings and sessions survive rebuilds
+    environment:
+      CLAUDE_CONFIG_DIR: /home/vscode/.claude   # keeps .claude.json inside the volume too
+      DATABASE_URL: postgresql://wiki:wiki@db:5432/llmwiki
+      UV_PROJECT_ENVIRONMENT: /home/vscode/.venv
+      FASTEMBED_CACHE_PATH: /home/vscode/.cache/fastembed
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wiki
+      POSTGRES_PASSWORD: wiki        # dev only
+      POSTGRES_DB: llmwiki
+    volumes:
+      - devdb:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki -d llmwiki"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  venv:
+  cache:
+  claude:
+  devdb:

@@ -1,0 +1,30 @@
+# Template: copy to config/sources.yaml (git-ignored) and fill in your own keys.
+# What to pull from each source. Start small (1 space / 1 project), check the wiki quality,
+# then widen the scope.
+
+confluence:
+  enabled: true
+  # Space keys to sync. Add an extra CQL filter if needed (e.g. 'label = "runbook"').
+  spaces: [SPACEKEY]
+  extra_cql: ""
+  # Only on the first (full) sync: ignore pages last modified before this date.
+  since: "2026-01-01"
+
+jira:
+  enabled: true
+  projects: [PROJ]
+  extra_jql: ""       # e.g. 'issuetype in (Bug, Incident)'
+  since: "2026-01-01"
+  max_comments: 20
+
+servicenow:
+  enabled: false     # enable once you have API credentials
+  table: incident
+  # Encoded query (copy from the ServiceNow list view: right-click filter > Copy query).
+  query: ""           # e.g. 'assignment_group.name=DevOps Support'
+  since: "2026-01-01"
+
+teams:
+  enabled: true
+  # Folder with manually collected Teams incident sessions (markdown + YAML front matter).
+  folder: data/teams

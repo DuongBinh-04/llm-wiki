@@ -1,0 +1,105 @@
+# Production stack:  docker compose up -d            (app + db)
+#                    docker compose --profile scheduler up -d   (+ periodic sync/compile)
+# Configuration and secrets come from .env (see env.template).
+
+name: local-llm-wiki
+
+x-app: &app
+  image: ${WIKI_IMAGE:-local-llm-wiki}:${WIKI_VERSION:-latest}
+  build:
+    context: .
+    args:
+      VERSION: ${WIKI_VERSION:-latest}
+  env_file:
+    - path: ${WIKI_ENV_FILE:-.env}
+      required: true
+  environment:
+    # Inside the stack the DB is reached by service name; overrides DATABASE_URL from .env.
+    DATABASE_URL: postgresql://${POSTGRES_USER:-wiki}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-llmwiki}
+    CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+  volumes:
+    - ./config:/app/config:ro                # schema + sources: edit without rebuilding
+    - ./data/teams:/app/data/teams:ro        # manually collected Teams sessions
+    - wiki-export:/app/wiki                  # markdown export
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+  networks:
+    - backend
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wiki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-llmwiki}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Not published to the host. For admin access use: make psql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    shm_size: 256mb
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - backend
+
+  app:
+    <<: *app
+    ports:
+      - "${WIKI_BIND:-127.0.0.1}:${WIKI_PORT:-8000}:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  scheduler:
+    <<: *app
+    profiles: ["scheduler"]
+    command: ["wiki", "schedule", "--interval", "${SYNC_INTERVAL:-3600}", "--compile-limit", "${COMPILE_LIMIT:-20}"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-wiki}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-llmwiki}
+      CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+      AUTO_MIGRATE: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy   # app runs the migration first
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+volumes:
+  pgdata:
+  wiki-export:
+
+networks:
+  backend:
